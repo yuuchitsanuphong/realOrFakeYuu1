@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFE066">
+<title>จริง / มั่ว</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sun: #ffe066;
+    --sun-dot: #f7d44a;
+    --ink: #1e1b3a;
+    --paper: #ffffff;
+    --violet: #5b3ff0;
+    --green: #17b26a;
+    --green-deep: #0c7d48;
+    --red: #f04438;
+    --red-deep: #b92a20;
+    --muted: #5b5878;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Kanit", system-ui, sans-serif;
+    color: var(--ink);
+    background-color: var(--sun);
+    background-image: radial-gradient(var(--sun-dot) 2px, transparent 2.5px);
+    background-size: 26px 26px;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    transition: background-color .25s;
+  }
+  body.result-true  { background-color: var(--green); background-image: none; color: #fff; }
+  body.result-false { background-color: var(--red);   background-image: none; color: #fff; }
+
+  .view {
+    min-height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 22px; padding: 28px 22px; text-align: center;
+  }
+  .view[hidden] { display: none; }
+
+  h2 { font-size: 1.5rem; font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  .muted { color: var(--muted); }
+
+  /* ---------- ปุ่มทั่วไป ---------- */
+  .btn {
+    font: inherit; font-weight: 600; font-size: 1.25rem;
+    min-width: min(280px, 80vw); padding: 14px 28px;
+    color: var(--ink); background: var(--paper);
+    border: 3px solid var(--ink); border-radius: 18px;
+    box-shadow: 0 6px 0 var(--ink);
+    cursor: pointer; transition: transform .08s, box-shadow .08s;
+  }
+  .btn.primary { background: var(--violet); color: #fff; }
+  .btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: 0 6px 0 var(--ink); }
+  .btn.small { font-size: 1rem; min-width: 0; padding: 8px 18px; box-shadow: 0 4px 0 var(--ink); }
+  .btn.small:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .link {
+    font: inherit; font-size: 1rem; color: var(--ink); background: none; border: 0;
+    text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 8px 12px;
+  }
+  .btn:focus-visible, .link:focus-visible, .circle:focus-visible, input:focus-visible {
+    outline: 4px solid var(--violet); outline-offset: 3px;
+  }
+  .error { color: var(--red-deep); font-weight: 500; min-height: 1.5em; }
+
+  /* ---------- โลโก้ (หน้าแรก) ---------- */
+  .logo { display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+  .logo span {
+    width: 128px; height: 128px; border-radius: 50%;
+    display: grid; place-items: center;
+    border: 4px solid var(--ink); color: #fff;
+    font-size: 2.1rem; font-weight: 700;
+  }
+  .logo .t { background: var(--green); box-shadow: 0 8px 0 var(--green-deep), 0 8px 0 3px var(--ink); transform: rotate(-7deg) translateX(10px); }
+  .logo .f { background: var(--red);   box-shadow: 0 8px 0 var(--red-deep), 0 8px 0 3px var(--ink);   transform: rotate(6deg) translateX(-10px); }
+  .tagline { font-size: 1.1rem; max-width: 22ch; }
+
+  /* ---------- กรอกรหัส ---------- */
+  input#code-input {
+    font: inherit; font-weight: 700; font-size: 2.2rem; letter-spacing: .3em; text-indent: .3em;
+    text-align: center; text-transform: uppercase;
+    width: min(300px, 80vw); padding: 12px 8px;
+    background: var(--paper); color: var(--ink);
+    border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 0 var(--ink);
+  }
+
+  /* ---------- ห้องรอ ---------- */
+  .code { display: flex; gap: 8px; justify-content: center; }
+  .code span {
+    width: 46px; height: 62px; display: grid; place-items: center;
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 12px;
+    box-shadow: 0 5px 0 var(--ink);
+    font-size: 2rem; font-weight: 700;
+  }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 320px; min-height: 30px; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ink); background: var(--c, var(--violet)); }
+  .dot.empty { background: transparent; border-style: dashed; }
+  .count { font-size: 1.1rem; font-weight: 500; }
+  .wait::after { content: ""; display: inline-block; width: 1.5em; text-align: left; animation: ellipsis 1.4s steps(4, end) infinite; }
+  @keyframes ellipsis { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+
+  /* ---------- หน้าเล่น ---------- */
+  .pill {
+    font-weight: 600; font-size: 1rem; padding: 4px 16px;
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 999px;
+  }
+  .circles { display: flex; flex-direction: row; gap: 5vw; justify-content: center; }
+  .circle {
+    --size: min(41vw, 200px);
+    width: var(--size); height: var(--size); border-radius: 50%;
+    border: 4px solid var(--ink); color: #fff;
+    font: inherit; font-weight: 700; font-size: clamp(1.7rem, 8vw, 2.3rem);
+    cursor: pointer; transition: transform .08s, box-shadow .08s;
+  }
+  .circle.green { background: var(--green); box-shadow: 0 10px 0 var(--green-deep), 0 10px 0 4px var(--ink); }
+  .circle.red   { background: var(--red);   box-shadow: 0 10px 0 var(--red-deep),   0 10px 0 4px var(--ink); }
+  .circle:active { transform: translateY(8px); box-shadow: 0 2px 0 var(--ink); }
+
+  /* ---------- หน้าผลลัพธ์ ---------- */
+  .result .mark {
+    width: min(38vw, 150px); height: min(38vw, 150px); border-radius: 50%;
+    background: #fff; display: grid; place-items: center;
+    animation: pop .45s cubic-bezier(.2, 1.6, .4, 1) both;
+  }
+  .result .mark svg { width: 56%; height: 56%; }
+  .result .big { font-size: clamp(4.5rem, 24vw, 9rem); font-weight: 700; line-height: 1; animation: pop .45s .06s cubic-bezier(.2, 1.6, .4, 1) both; }
+  .result p { color: rgba(255,255,255,.9); font-size: 1.1rem; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* ---------- หน้า host ---------- */
+  .tally { font-size: clamp(4rem, 20vw, 6.5rem); font-weight: 700; line-height: 1; }
+  .tally small { font-size: .35em; font-weight: 500; margin-left: .2em; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- หน้าแรก -->
+<section class="view" id="v-home">
+  <div class="logo" aria-label="จริง มั่ว"><span class="t">จริง</span><span class="f">มั่ว</span></div>
+  <p class="tagline">สร้างห้อง แล้วชวนเพื่อนมาเล่นด้วยกัน</p>
+  <button class="btn primary" id="btn-create">สร้างห้อง</button>
+  <button class="btn" id="btn-join">เข้าร่วม</button>
+  <p class="error" id="home-error" role="alert"></p>
+</section>
+
+<!-- กรอกรหัส -->
+<section class="view" id="v-join" hidden>
+  <h2>กรอกรหัสห้อง</h2>
+  <input id="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" inputmode="text" aria-label="รหัสห้อง">
+  <button class="btn primary" id="btn-join-go">เข้าห้อง</button>
+  <p class="error" id="join-error" role="alert"></p>
+  <button class="link" data-back>ย้อนกลับ</button>
+</section>
+
+<!-- ห้องรอ -->
+<section class="view" id="v-lobby" hidden>
+  <h2>รหัสห้อง</h2>
+  <div class="code" id="lobby-code" aria-label="รหัสห้อง"></div>
+  <button class="btn small" id="btn-copy">คัดลอกรหัส</button>
+  <div class="dots" id="lobby-dots" aria-hidden="true"></div>
+  <p class="count" id="lobby-count" aria-live="polite"></p>
+  <button class="btn primary" id="btn-start" hidden>เริ่มเกม</button>
+  <p class="wait muted" id="lobby-wait" hidden>รอ host เริ่มเกม</p>
+  <button class="link" data-leave>ออกจากห้อง</button>
+</section>
+
+<!-- หน้าเล่น (ผู้เข้าร่วม) -->
+<section class="view" id="v-play" hidden>
+  <div class="pill" id="play-round"></div>
+  <div class="circles">
+    <button class="circle green" id="btn-true">จริง</button>
+    <button class="circle red" id="btn-false">มั่ว</button>
+  </div>
+</section>
+
+<!-- หน้าผลลัพธ์ (ผู้เข้าร่วม) -->
+<section class="view result" id="v-result" hidden>
+  <div class="mark" id="result-mark"></div>
+  <div class="big" id="result-text"></div>
+  <p class="wait">รอ host กดถัดไป</p>
+</section>
+
+<!-- หน้า host ระหว่างเล่น -->
+<section class="view" id="v-host" hidden>
+  <div class="pill" id="host-round"></div>
+  <div class="tally" id="host-tally" aria-live="polite"></div>
+  <div class="dots" id="host-dots" aria-hidden="true"></div>
+  <button class="btn primary" id="btn-next">ถัดไป</button>
+  <button class="link" data-leave>ปิดห้อง</button>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ===== ใส่ค่า config ของ Firebase ตรงนี้ ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyCU7XPJYMlkfuyd_L-um9yROxGcu5utj6c",
+  authDomain: "realorfake-94655.firebaseapp.com",
+  databaseURL: "https://realorfake-94655-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "realorfake-94655",
+  storageBucket: "realorfake-94655.firebasestorage.app",
+  messagingSenderId: "261086896956",
+  appId: "1:261086896956:web:95cda831e251fd1cb67439",
+  measurementId: "G-GZECMPSZEK"
+};
+/* ========================================== */
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const $ = (id) => document.getElementById(id);
+const views = ["home", "join", "lobby", "play", "result", "host"];
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const DOT_COLORS = ["#5b3ff0", "#17b26a", "#f04438", "#ff9f1c", "#2ec4f1", "#e754a8"];
+
+const myId = "p" + Math.random().toString(36).slice(2, 10);
+let roomCode = null, roomRef = null, isHost = false, room = null;
+
+const ICON_TRUE = '<svg viewBox="0 0 24 24" fill="none" stroke="#17b26a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const ICON_FALSE = '<svg viewBox="0 0 24 24" fill="none" stroke="#f04438" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function show(name) {
+  views.forEach(v => { $("v-" + v).hidden = (v !== name); });
+  document.body.classList.remove("result-true", "result-false");
+  if (name === "result") {
+    const choice = room.players[myId].answer.choice;
+    document.body.classList.add(choice === "true" ? "result-true" : "result-false");
+  }
+}
+
+function genCode() {
+  let s = "";
+  for (let i = 0; i < 6; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return s;
+}
+
+/* วาดวงกลมแทนผู้เล่น: filled(i) = true ระบายสี, false = เส้นประ */
+function renderDots(el, count, filled) {
+  el.textContent = "";
+  const n = Math.min(count, 40);
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("span");
+    d.className = "dot" + (filled(i) ? "" : " empty");
+    d.style.setProperty("--c", DOT_COLORS[i % DOT_COLORS.length]);
+    el.appendChild(d);
+  }
+}
+
+function renderCode(code) {
+  const box = $("lobby-code");
+  box.textContent = "";
+  for (const ch of code) {
+    const s = document.createElement("span");
+    s.textContent = ch;
+    box.appendChild(s);
+  }
+}
+
+/* ----- สร้างห้อง ----- */
+$("btn-create").onclick = async () => {
+  $("home-error").textContent = "";
+  try {
+    let code, snap;
+    do {
+      code = genCode();
+      snap = await db.ref("rooms/" + code).once("value");
+    } while (snap.exists());
+    const ref = db.ref("rooms/" + code);
+    await ref.set({ hostId: myId, state: "lobby", round: 0, createdAt: firebase.database.ServerValue.TIMESTAMP });
+    ref.onDisconnect().remove(); // host หลุด = ปิดห้อง
+    isHost = true;
+    enterRoom(code);
+  } catch (e) {
+    $("home-error").textContent = "สร้างห้องไม่สำเร็จ ตรวจสอบการตั้งค่า Firebase";
+    console.error(e);
+  }
+};
+
+/* ----- เข้าร่วม ----- */
+$("btn-join").onclick = () => { $("join-error").textContent = ""; $("code-input").value = ""; show("join"); $("code-input").focus(); };
+
+async function joinRoom() {
+  const code = $("code-input").value.trim().toUpperCase();
+  if (code.length !== 6) { $("join-error").textContent = "รหัสห้องต้องมี 6 ตัวอักษร"; return; }
+  try {
+    const snap = await db.ref("rooms/" + code).once("value");
+    if (!snap.exists()) { $("join-error").textContent = "ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง"; return; }
+    const pRef = db.ref("rooms/" + code + "/players/" + myId);
+    await pRef.set({ joinedAt: firebase.database.ServerValue.TIMESTAMP });
+    pRef.onDisconnect().remove();
+    isHost = false;
+    enterRoom(code);
+  } catch (e) {
+    $("join-error").textContent = "เข้าห้องไม่สำเร็จ ลองใหม่อีกครั้ง";
+    console.error(e);
+  }
+}
+$("btn-join-go").onclick = joinRoom;
+$("code-input").addEventListener("keydown", e => { if (e.key === "Enter") joinRoom(); });
+
+/* ----- เข้าห้องแล้วฟังข้อมูลแบบเรียลไทม์ ----- */
+function enterRoom(code) {
+  roomCode = code;
+  roomRef = db.ref("rooms/" + code);
+  roomRef.on("value", snap => {
+    room = snap.val();
+    if (!room) { // ห้องถูกปิด
+      const wasHost = isHost;
+      cleanup();
+      $("home-error").textContent = wasHost ? "" : "host ปิดห้องแล้ว";
+      show("home");
+      return;
+    }
+    render();
+  });
+}
+
+function playerList() {
+  return Object.entries(room.players || {});
+}
+
+function render() {
+  const players = playerList();
+  if (room.state === "lobby") {
+    renderCode(roomCode);
+    renderDots($("lobby-dots"), players.length, () => true);
+    $("lobby-count").textContent = players.length === 0
+      ? "ยังไม่มีผู้เข้าร่วม"
+      : "ผู้เข้าร่วมในห้อง " + players.length + " คน";
+    $("btn-start").hidden = !isHost;
+    $("btn-start").disabled = players.length < 1;
+    $("lobby-wait").hidden = isHost;
+    $("btn-copy").hidden = !isHost;
+    show("lobby");
+    return;
+  }
+  // กำลังเล่น
+  if (isHost) {
+    const answeredFlags = players.map(([, p]) => !!(p.answer && p.answer.round === room.round));
+    const answered = answeredFlags.filter(Boolean).length;
+    $("host-round").textContent = "รอบที่ " + room.round;
+    $("host-tally").innerHTML = answered + '<small>/ ' + players.length + ' คนตอบแล้ว</small>';
+    renderDots($("host-dots"), players.length, i => answeredFlags[i]);
+    show("host");
+  } else {
+    const me = room.players && room.players[myId];
+    if (me && me.answer && me.answer.round === room.round) {
+      const isTrue = me.answer.choice === "true";
+      $("result-text").textContent = isTrue ? "จริง" : "มั่ว";
+      $("result-mark").innerHTML = isTrue ? ICON_TRUE : ICON_FALSE;
+      show("result");
+    } else {
+      $("play-round").textContent = "รอบที่ " + room.round;
+      show("play");
+    }
+  }
+}
+
+/* ----- host ----- */
+$("btn-start").onclick = () => {
+  if (playerList().length < 1) return;
+  roomRef.update({ state: "playing", round: 1 });
+};
+$("btn-next").onclick = () => {
+  roomRef.child("round").transaction(r => (r || 0) + 1);
+};
+$("btn-copy").onclick = async () => {
+  const btn = $("btn-copy");
+  try {
+    await navigator.clipboard.writeText(roomCode);
+    btn.textContent = "คัดลอกแล้ว";
+  } catch (e) {
+    btn.textContent = "คัดลอกไม่ได้";
+  }
+  setTimeout(() => { btn.textContent = "คัดลอกรหัส"; }, 1500);
+};
+
+/* ----- ผู้เข้าร่วมกดตอบ ----- */
+function answer(choice) {
+  if (!room) return;
+  if (navigator.vibrate) navigator.vibrate(30);
+  db.ref("rooms/" + roomCode + "/players/" + myId + "/answer").set({ round: room.round, choice });
+}
+$("btn-true").onclick = () => answer("true");
+$("btn-false").onclick = () => answer("false");
+
+/* ----- ออก / ย้อนกลับ ----- */
+function cleanup() {
+  if (roomRef) roomRef.off();
+  roomRef = null; roomCode = null; room = null; isHost = false;
+}
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("home"));
+document.querySelectorAll("[data-leave]").forEach(b => b.onclick = async () => {
+  if (roomRef) {
+    const ref = roomRef, host = isHost, code = roomCode;
+    ref.off();
+    try {
+      if (host) await ref.remove();
+      else await db.ref("rooms/" + code + "/players/" + myId).remove();
+    } catch (e) { console.error(e); }
+  }
+  cleanup();
+  $("home-error").textContent = "";
+  show("home");
+});
+
+show("home");
+</script>
+</body>
+</html>
